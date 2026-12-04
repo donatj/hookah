@@ -82,6 +82,16 @@ Scripts are executed at each level, in order of least specific to most specific.
 
 A directory at the vendor or repo level named `@@` will behave as a wildcard. As such a file named `server-root/donatj/@@/pull_request_review_comment/script.sh` would execute for all of @donatj's `pull_request_review_comment` events regardless of repo.
 
+### Hook Output
+
+Use `-log-prefix` to add the delivery ID, repository, event, script path, stream,
+and timestamp to hook output. Standard output and standard error remain separate.
+Each write is logged on its own line, including partial lines.
+
+A background process that inherits a hook's output can keep the log pipe open.
+With a timeout, Hookah stops waiting for that pipe at most one timeout after the
+hook exits. The background process may continue running.
+
 ### Error Handling
 
 Error handlers are scripts prefixed with `@@error.` and function similarly to standard scripts. Error handlers however are only triggered when the executiono of a normal script returns a **non-zero** exit code.
