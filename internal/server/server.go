@@ -154,7 +154,7 @@ func (h *HookServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	fmt.Fprintf(w, "%s/%s", login, repo)
 
-	execOpts := []exec.HookExecOption{exec.WithInfoLog(h.InfoLog)}
+	execOpts := []exec.HookExecOption{exec.WithInfoLog(h.InfoLog), exec.WithErrorLog(h.ErrorLog)}
 
 	if h.DisablePrefix {
 		execOpts = append(execOpts, exec.WithStderr(os.Stderr))

@@ -87,6 +87,12 @@ Scripts are executed at each level, in order of least specific to most specific.
 
 A directory at the vendor or repo level named `@@` will behave as a wildcard. As such a file named `server-root/donatj/@@/pull_request_review_comment/script.sh` would execute for all of @donatj's `pull_request_review_comment` events regardless of repo.
 
+### Filename Instructions
+
+Hook filenames may contain an instruction block, such as `deploy{group=backend;mode=fast}.sh`. Hookah reads only the first block in each filename. Keys contain only ASCII letters and must be followed immediately by `=`. Key-value pairs are separated by semicolons. Values may be empty. Use `\;`, `\}`, or `\\` to include a semicolon, closing brace, or backslash in a value.
+
+Hookah parses and validates these instructions. They do not change execution yet. Invalid blocks produce a warning. The hook still runs.
+
 ### Error Handling
 
 Error handlers are scripts prefixed with `@@error.` and function similarly to standard scripts. Error handlers however are only triggered when the executiono of a normal script returns a **non-zero** exit code.
