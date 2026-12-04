@@ -253,9 +253,10 @@ func (h *HookExec) Exec(owner, repo, event, action string, timeout time.Duration
 		return err
 	}
 
+	parser := instructions.NewParser()
 	for _, paths := range [][]string{files, errHandlers} {
 		for _, path := range paths {
-			if _, err := instructions.ParseInstructionsFromFilename(filepath.Base(path)); err != nil && h.ErrorLog != nil {
+			if _, err := parser.ParseInstructionsFromFilename(filepath.Base(path)); err != nil && h.ErrorLog != nil {
 				h.ErrorLog.Printf("warning: invalid hook filename %q: %s", path, err)
 			}
 		}

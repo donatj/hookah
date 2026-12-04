@@ -27,45 +27,67 @@ func (s Instructions) Get(key string) string {
 	return ""
 }
 
+// Parser reads instructions from text or filenames.
+type Parser struct{}
+
+// NewParser creates an instruction parser.
+func NewParser() *Parser {
+	return &Parser{}
+}
+
+// Parse reads instructions from the contents of a block, without braces.
+func (p *Parser) Parse(input string) (Instructions, error) {
+	var instructions Instructions
+	for i := 0; ; {
+		keyStart := i
+		for i < len(input) && (input[i] >= 'a' && input[i] <= 'z' || input[i] >= 'A' && input[i] <= 'Z') {
+			i++
+		}
+		if i == keyStart || i >= len(input) || input[i] != '=' {
+			return nil, fmt.Errorf("invalid instruction key at byte %d", keyStart)
+		}
+		key := input[keyStart:i]
+		i++
+
+		var value strings.Builder
+		for i < len(input) {
+			if input[i] == '\\' && i+1 < len(input) && (input[i+1] == ';' || input[i+1] == '}' || input[i+1] == '\\') {
+				value.WriteByte(input[i+1])
+				i += 2
+				continue
+			}
+			if input[i] == ';' {
+				break
+			}
+			if input[i] == '}' {
+				return nil, fmt.Errorf("unexpected closing brace at byte %d", i)
+			}
+			value.WriteByte(input[i])
+			i++
+		}
+		instructions = append(instructions, Instruction{Key: key, Value: value.String()})
+		if i == len(input) {
+			return instructions, nil
+		}
+		i++
+	}
+}
+
 // ParseInstructionsFromFilename reads only the first instruction block in a filename.
-func ParseInstructionsFromFilename(filename string) (Instructions, error) {
+func (p *Parser) ParseInstructionsFromFilename(filename string) (Instructions, error) {
 	start := strings.IndexByte(filename, '{')
 	if start < 0 {
 		return nil, nil
 	}
 
-	var instructions Instructions
-	for i := start + 1; ; {
-		keyStart := i
-		for i < len(filename) && (filename[i] >= 'a' && filename[i] <= 'z' || filename[i] >= 'A' && filename[i] <= 'Z') {
+	for i := start + 1; i < len(filename); i++ {
+		if filename[i] == '\\' && i+1 < len(filename) && (filename[i+1] == ';' || filename[i+1] == '}' || filename[i+1] == '\\') {
 			i++
+			continue
 		}
-		if i == keyStart || i >= len(filename) || filename[i] != '=' {
-			return nil, fmt.Errorf("invalid instruction key at byte %d", keyStart)
-		}
-		key := filename[keyStart:i]
-		i++
-
-		var value strings.Builder
-		for i < len(filename) {
-			if filename[i] == '\\' && i+1 < len(filename) && (filename[i+1] == ';' || filename[i+1] == '}' || filename[i+1] == '\\') {
-				value.WriteByte(filename[i+1])
-				i += 2
-				continue
-			}
-			if filename[i] == ';' || filename[i] == '}' {
-				break
-			}
-			value.WriteByte(filename[i])
-			i++
-		}
-		if i == len(filename) {
-			return nil, fmt.Errorf("unclosed instruction block")
-		}
-		instructions = append(instructions, Instruction{Key: key, Value: value.String()})
 		if filename[i] == '}' {
-			return instructions, nil
+			return p.Parse(filename[start+1 : i])
 		}
-		i++
 	}
+	return nil, fmt.Errorf("unclosed instruction block")
 }

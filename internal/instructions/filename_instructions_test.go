@@ -20,6 +20,8 @@ func TestParseInstructionsFromFilename(t *testing.T) {
 		{name: "escape delimiters", filename: `hook{message=a\;b\}c}.sh`, want: Instructions{{"message", "a;b}c"}}},
 		{name: "escaped backslash", filename: `hook{message=a\\b}.sh`, want: Instructions{{"message", `a\b`}}},
 		{name: "escaped backslash before separator", filename: `hook{x=a\\;y=b}.sh`, want: Instructions{{"x", `a\`}, {"y", "b"}}},
+		{name: "escaped backslash before closing brace", filename: `hook{x=a\\}.sh`, want: Instructions{{"x", `a\`}}},
+		{name: "escaped backslash and closing brace", filename: `hook{x=a\\\}b}.sh`, want: Instructions{{"x", `a\}b`}}},
 		{name: "other backslash preserved", filename: `hook{x=a\qb}.sh`, want: Instructions{{"x", `a\qb`}}},
 		{name: "equals in value", filename: "hook{message=a=b}.sh", want: Instructions{{"message", "a=b"}}},
 		{name: "empty value", filename: "hook{group=}.sh", want: Instructions{{"group", ""}}},
@@ -35,9 +37,10 @@ func TestParseInstructionsFromFilename(t *testing.T) {
 		{name: "space before equals", filename: "hook{group =foo}.sh", invalid: true},
 		{name: "unclosed block", filename: "hook{group=foo.sh", invalid: true},
 	}
+	parser := NewParser()
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := ParseInstructionsFromFilename(tt.filename)
+			got, err := parser.ParseInstructionsFromFilename(tt.filename)
 			if (err != nil) != tt.invalid {
 				t.Fatalf("error = %v, invalid = %v", err, tt.invalid)
 			}
