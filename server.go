@@ -13,7 +13,6 @@ import (
 	"regexp"
 	"sync"
 	"time"
-
 )
 
 var ErrPathIsNotDir = errors.New("path is not a dir")
@@ -147,6 +146,11 @@ func (h *HookServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	action := basicHook.Action
+
+	if err := validateHookPath(login, repo, ghEvent, action); err != nil {
+		http.Error(w, "Invalid hook path", http.StatusBadRequest)
+		return
+	}
 
 	fmt.Fprintf(w, "%s/%s", login, repo)
 

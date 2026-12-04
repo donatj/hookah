@@ -24,8 +24,36 @@ type HookExec struct {
 	Stderr io.Writer
 }
 
+// ErrPathTraversal indicates that a hook path component is unsafe.
+var ErrPathTraversal = errors.New("rejected path traversal attempt")
+
+func validateHookPath(owner, repo, event, action string) error {
+	for _, part := range []struct{ name, value string }{
+		{"owner", owner}, {"repo", repo}, {"event", event},
+	} {
+		if err := validatePathComponent(part.value, part.name); err != nil {
+			return err
+		}
+	}
+	if action != "" {
+		return validatePathComponent(action, "action")
+	}
+	return nil
+}
+
+func validatePathComponent(component, name string) error {
+	if component == "" || component == "." || component == ".." || filepath.Clean(component) != component || strings.ContainsRune(component, filepath.Separator) || strings.IndexByte(component, 0) >= 0 {
+		return fmt.Errorf("%w in %s: %q", ErrPathTraversal, name, component)
+	}
+	return nil
+}
+
 // GetPathExecs fetches the executable filenames for the given path
 func (h *HookExec) GetPathExecs(owner, repo, event, action string) ([]string, []string, error) {
+	if err := validateHookPath(owner, repo, event, action); err != nil {
+		return nil, nil, err
+	}
+
 	outfiles := []string{}
 	outErrHandlers := []string{}
 
