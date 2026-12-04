@@ -2,7 +2,8 @@
 
 [![Join the chat at https://gitter.im/hookah-server/Lobby](https://badges.gitter.im/hookah-server/Lobby.svg)](https://gitter.im/hookah-server/Lobby?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge)
 
-[![GoDoc](https://godoc.org/github.com/donatj/hookah/v3?status.svg)](https://godoc.org/github.com/donatj/hookah/v3)
+[![Go Report Card](https://goreportcard.com/badge/github.com/donatj/hookah/v4)](https://goreportcard.com/report/github.com/donatj/hookah/v4)
+[![GoDoc](https://godoc.org/github.com/donatj/hookah/v4?status.svg)](https://godoc.org/github.com/donatj/hookah/v4)
 [![CI](https://github.com/donatj/hookah/actions/workflows/ci.yml/badge.svg)](https://github.com/donatj/hookah/actions/workflows/ci.yml)
 
 Hookah is a simple server for receiving GitHub Webhooks. It forwards the hooks message to any series of scripts, be they PHP, Ruby, Python or even straight up shell.
@@ -15,10 +16,10 @@ It simply passes the message on to the STDIN of any script.
 
 ### From Source
 
-Building v3 requires Go 1.27+
+Building v4 requires Go 1.27+
 
 ```bash
-go install github.com/donatj/hookah/v3/cmd/hookah@latest
+go install github.com/donatj/hookah/v4/cmd/hookah@latest
 ```
 
 ### From Binary
@@ -71,6 +72,10 @@ print_r($data);
 ### Note
 
 Don't forget your scripts need to be executable. This means having the executable bit set ala `chmod +x <script filename>`, and having a [shebang](https://en.m.wikipedia.org/wiki/Shebang_(Unix)) pointing to your desired interpreter, i.e. `#!/bin/bash`
+
+## Platform Support
+
+Hookah supports Unix-like systems such as Linux and macOS. Windows is not supported. There is no intention to ever support Windows.
 
 ## Documentation
 

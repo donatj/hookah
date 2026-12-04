@@ -1,4 +1,6 @@
-package hookah
+//go:build unix
+
+package exec
 
 import (
 	"os"
