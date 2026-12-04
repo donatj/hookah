@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-func TestParseFilenameInstructions(t *testing.T) {
+func TestParseInstructionsFromFilename(t *testing.T) {
 	tests := []struct {
 		name     string
 		filename string
@@ -44,7 +44,7 @@ func TestParseFilenameInstructions(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := parseFilenameInstructions(tt.filename)
+			got, err := parseInstructionsFromFilename(tt.filename)
 			if (err != nil) != tt.invalid {
 				t.Fatalf("error = %v, invalid = %v", err, tt.invalid)
 			}
