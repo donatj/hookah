@@ -5,9 +5,11 @@
 [![GoDoc](https://godoc.org/github.com/donatj/hookah/v3?status.svg)](https://godoc.org/github.com/donatj/hookah/v3)
 [![CI](https://github.com/donatj/hookah/actions/workflows/ci.yml/badge.svg)](https://github.com/donatj/hookah/actions/workflows/ci.yml)
 
-Hookah is a simple server for GitHub Webhooks that forwards the hooks message to any series of scripts, be they PHP, Ruby, Python or even straight up shell.
+Hookah is a simple server for receiving GitHub Webhooks. It forwards the hooks message to any series of scripts, be they PHP, Ruby, Python or even straight up shell.
 
 It simply passes the message on to the STDIN of any script.
+
+<img width="400" alt="Octocat and Gopher at the Hookah" src="https://github.com/user-attachments/assets/139a0813-7492-4627-becc-f2fb584b4d35" />
 
 ## Installation
 
