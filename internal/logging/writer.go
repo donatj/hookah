@@ -15,7 +15,12 @@ type PrefixWriter struct {
 	w           io.Writer
 	needsPrefix bool
 
-	mu *sync.Mutex
+	mu   *sync.Mutex
+	pair *writerPair
+}
+
+type writerPair struct {
+	active *PrefixWriter
 }
 
 // NewPrefixWriter creates a new PrefixWriter that prefixes each line written to w.
@@ -26,10 +31,15 @@ func NewPrefixWriter(w io.Writer, prefixFunc func() string) *PrefixWriter {
 
 // NewPrefixWriterPair creates two prefix writers which serialize writes through
 // a shared lock. This prevents lines from separate streams from interleaving
-// when they ultimately write to the same destination.
+// when they ultimately write to the same destination. An unfinished line
+// receives a newline when output switches to the other stream.
 func NewPrefixWriterPair(stdout, stderr io.Writer, stdoutPrefix, stderrPrefix func() string) (*PrefixWriter, *PrefixWriter) {
 	mu := &sync.Mutex{}
-	return newPrefixWriter(stdout, stdoutPrefix, mu), newPrefixWriter(stderr, stderrPrefix, mu)
+	pair := &writerPair{}
+	out := newPrefixWriter(stdout, stdoutPrefix, mu)
+	err := newPrefixWriter(stderr, stderrPrefix, mu)
+	out.pair, err.pair = pair, pair
+	return out, err
 }
 
 func newPrefixWriter(w io.Writer, prefixFunc func() string, mu *sync.Mutex) *PrefixWriter {
@@ -47,6 +57,26 @@ func (pw *PrefixWriter) Write(p []byte) (n int, err error) {
 
 	if len(p) == 0 {
 		return 0, nil
+	}
+
+	if pw.pair != nil && pw.pair.active != nil && pw.pair.active != pw && !pw.pair.active.needsPrefix {
+		previous := pw.pair.active
+		written, err := previous.w.Write([]byte("\n"))
+		if written < 0 || written > 1 {
+			return 0, errors.New("logging: invalid write count")
+		}
+		if err == nil && written != 1 {
+			err = io.ErrShortWrite
+		}
+		if written == 1 {
+			previous.needsPrefix = true
+		}
+		if err != nil {
+			return 0, err
+		}
+	}
+	if pw.pair != nil {
+		pw.pair.active = pw
 	}
 
 	start := 0

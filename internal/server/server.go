@@ -156,7 +156,9 @@ func (h *HookServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	execOpts := []exec.HookExecOption{exec.WithInfoLog(h.InfoLog)}
 
-	if !h.DisablePrefix {
+	if h.DisablePrefix {
+		execOpts = append(execOpts, exec.WithStderr(os.Stderr))
+	} else {
 		execOpts = append(execOpts, exec.WithWriterFactory(func(stdout, stderr io.Writer, filePath string) (io.Writer, io.Writer) {
 			relPath, err := filepath.Rel(h.RootDir, filePath)
 			if err != nil {

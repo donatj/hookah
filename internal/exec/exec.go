@@ -8,6 +8,7 @@ import (
 	"os"
 	stdexec "os/exec"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"time"
@@ -302,6 +303,15 @@ func (h *HookExec) execFile(f string, data io.ReadSeeker, timeout time.Duration,
 
 	cmd := stdexec.CommandContext(ctx, f)
 	configureCommand(cmd, timeout > 0)
+	var canceled chan struct{}
+	if timeout > 0 {
+		canceled = make(chan struct{})
+		cancelCommand := cmd.Cancel
+		cmd.Cancel = func() error {
+			defer close(canceled)
+			return cancelCommand()
+		}
+	}
 
 	// Determine base writers
 	stdout := h.Stdout
@@ -334,13 +344,80 @@ func (h *HookExec) execFile(f string, data io.ReadSeeker, timeout time.Duration,
 		return err
 	}
 
+	// Drain wrapped output before calling Wait. The unreaped process keeps its
+	// process group ID reserved until timeout cancellation has finished.
+	var pipes []*outputPipe
+	if timeout > 0 {
+		// Match os/exec's single-copy behavior when both streams use one writer.
+		sharedWriter := cmd.Stdout != nil && cmd.Stderr != nil && reflect.TypeOf(cmd.Stdout).Comparable() && cmd.Stdout == cmd.Stderr
+		for i, dst := range []*io.Writer{&cmd.Stdout, &cmd.Stderr} {
+			if i == 1 && sharedWriter && len(pipes) > 0 {
+				*dst = pipes[0].writer
+				continue
+			}
+			if _, ok := (*dst).(*os.File); ok || *dst == nil {
+				continue
+			}
+			pipe, pipeErr := newOutputPipe(*dst)
+			if pipeErr != nil {
+				for _, p := range pipes {
+					p.close()
+				}
+				_ = stdin.Close()
+				return pipeErr
+			}
+			pipes = append(pipes, pipe)
+			*dst = pipe.writer
+		}
+	}
+	defer func() {
+		for _, p := range pipes {
+			p.close()
+		}
+	}()
+
 	if err := cmd.Start(); err != nil {
 		_ = stdin.Close()
 		return err
 	}
+	results := make(chan error, len(pipes))
+	for _, p := range pipes {
+		_ = p.writer.Close()
+		go func(p *outputPipe) {
+			_, copyErr := io.Copy(p.dst, p.reader)
+			_ = p.reader.Close()
+			results <- copyErr
+		}(p)
+	}
 
 	defer func() {
+		var copyErr error
+		timedOut := false
+		pending := len(pipes)
+		for pending > 0 {
+			select {
+			case outputErr := <-results:
+				copyErr = errors.Join(copyErr, outputErr)
+				pending--
+			case <-ctx.Done():
+				timedOut = true
+				// Wait until cancellation has finished before reaping the leader.
+				<-canceled
+				for _, p := range pipes {
+					_ = p.reader.Close()
+				}
+				for ; pending > 0; pending-- {
+					<-results
+				}
+			}
+		}
 		waitErr := cmd.Wait()
+		if timedOut {
+			waitErr = errors.Join(waitErr, ctx.Err())
+		}
+		if waitErr == nil {
+			waitErr = copyErr
+		}
 
 		if waitErr != nil && ctx.Err() == context.DeadlineExceeded {
 			waitErr = fmt.Errorf("hook timed out after %s: %w", timeout, waitErr)
@@ -363,4 +440,24 @@ func (h *HookExec) execFile(f string, data io.ReadSeeker, timeout time.Duration,
 	_ = stdin.Close()
 
 	return nil
+}
+
+// outputPipe lets the caller drain a wrapped writer before reaping the child.
+type outputPipe struct {
+	reader *os.File
+	writer *os.File
+	dst    io.Writer
+}
+
+func newOutputPipe(dst io.Writer) (*outputPipe, error) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		return nil, err
+	}
+	return &outputPipe{reader: r, writer: w, dst: dst}, nil
+}
+
+func (p *outputPipe) close() {
+	_ = p.reader.Close()
+	_ = p.writer.Close()
 }

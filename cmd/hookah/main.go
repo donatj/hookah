@@ -32,7 +32,7 @@ var favicon []byte
 func init() {
 	flag.Parse()
 	if flag.NArg() != 0 {
-		log.Printf("unexpected non-flag arguments: %v", flag.Args())
+		log.Printf("unexpected non-flag arguments (%d)", flag.NArg())
 		flag.Usage()
 		os.Exit(1)
 	}

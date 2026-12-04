@@ -105,3 +105,19 @@ func (w *scriptedWriter) Write(p []byte) (int, error) {
 	w.results = w.results[1:]
 	return result.n, result.err
 }
+
+func TestPrefixWriterPairHandlesPartialLines(t *testing.T) {
+	var out bytes.Buffer
+	stdout, stderr := NewPrefixWriterPair(&out, &out, func() string { return "out: " }, func() string { return "err: " })
+	for _, entry := range []struct {
+		w io.Writer
+		s string
+	}{{stdout, "part"}, {stderr, "error\n"}, {stdout, "rest\n"}} {
+		if _, err := io.WriteString(entry.w, entry.s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, want := out.String(), "out: part\nerr: error\nout: rest\n"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
