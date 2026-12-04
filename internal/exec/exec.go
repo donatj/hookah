@@ -28,9 +28,10 @@ type WriterFactory func(stdout, stderr io.Writer, filePath string) (wrappedStdou
 
 // HookExec represents a call to a hook
 type HookExec struct {
-	RootDir string
-	Data    io.ReadSeeker
-	InfoLog Logger
+	RootDir  string
+	Data     io.ReadSeeker
+	InfoLog  Logger
+	ErrorLog Logger
 
 	Stdout io.Writer
 	Stderr io.Writer
@@ -46,6 +47,13 @@ type HookExecOption func(*HookExec)
 func WithInfoLog(logger Logger) HookExecOption {
 	return func(h *HookExec) {
 		h.InfoLog = logger
+	}
+}
+
+// WithErrorLog sets the error logger.
+func WithErrorLog(logger Logger) HookExecOption {
+	return func(h *HookExec) {
+		h.ErrorLog = logger
 	}
 }
 
@@ -241,6 +249,14 @@ func (h *HookExec) Exec(owner, repo, event, action string, timeout time.Duration
 
 	if err != nil {
 		return err
+	}
+
+	for _, paths := range [][]string{files, errHandlers} {
+		for _, path := range paths {
+			if _, err := parseFilenameInstructions(filepath.Base(path)); err != nil && h.ErrorLog != nil {
+				h.ErrorLog.Printf("warning: invalid hook filename %q: %s", path, err)
+			}
+		}
 	}
 
 	if len(files) > 0 {
