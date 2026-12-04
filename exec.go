@@ -81,10 +81,10 @@ func pathScan(path string) ([]string, []string, error) {
 
 	if fs.IsDir() {
 		d, err := os.Open(path)
-		defer d.Close()
 		if err != nil {
 			return files, errHandlers, err
 		}
+		defer d.Close()
 
 		fi, err := d.Readdir(-1)
 		if err != nil {
@@ -114,7 +114,7 @@ func pathScan(path string) ([]string, []string, error) {
 		// files = append(files, filepath.Join(path, fs.Name()))
 		// this should be picked up on a different sweep
 	} else {
-		return files, errHandlers, errors.New("bad file mumbo jumbo")
+		return files, errHandlers, fmt.Errorf("path %q is neither a directory nor an executable file", path)
 	}
 
 	return files, errHandlers, nil
