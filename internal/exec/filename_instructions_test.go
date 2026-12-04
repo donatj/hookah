@@ -18,24 +18,24 @@ func TestParseFilenameInstructions(t *testing.T) {
 	tests := []struct {
 		name     string
 		filename string
-		want     []filenameInstruction
+		want     Instructions
 		invalid  bool
 	}{
 		{name: "no block", filename: "hook.sh"},
-		{name: "two keys", filename: "hook{group=foo;bar=baz}.sh", want: []filenameInstruction{{"group", "foo"}, {"bar", "baz"}}},
-		{name: "first block only", filename: "hook{group=foo}{other=bar}.sh", want: []filenameInstruction{{"group", "foo"}}},
-		{name: "escape delimiters", filename: `hook{message=a\;b\}c}.sh`, want: []filenameInstruction{{"message", "a;b}c"}}},
-		{name: "escaped backslash", filename: `hook{message=a\\b}.sh`, want: []filenameInstruction{{"message", `a\b`}}},
-		{name: "escaped backslash before separator", filename: `hook{x=a\\;y=b}.sh`, want: []filenameInstruction{{"x", `a\`}, {"y", "b"}}},
-		{name: "other backslash preserved", filename: `hook{x=a\qb}.sh`, want: []filenameInstruction{{"x", `a\qb`}}},
-		{name: "equals in value", filename: "hook{message=a=b}.sh", want: []filenameInstruction{{"message", "a=b"}}},
-		{name: "empty value", filename: "hook{group=}.sh", want: []filenameInstruction{{"group", ""}}},
-		{name: "opening brace in value", filename: "hook{x=a{b}.sh", want: []filenameInstruction{{"x", "a{b"}}},
-		{name: "repeated keys", filename: "hook{x=one;x=two}.sh", want: []filenameInstruction{{"x", "one"}, {"x", "two"}}},
+		{name: "two keys", filename: "hook{group=foo;bar=baz}.sh", want: Instructions{{"group", "foo"}, {"bar", "baz"}}},
+		{name: "first block only", filename: "hook{group=foo}{other=bar}.sh", want: Instructions{{"group", "foo"}}},
+		{name: "escape delimiters", filename: `hook{message=a\;b\}c}.sh`, want: Instructions{{"message", "a;b}c"}}},
+		{name: "escaped backslash", filename: `hook{message=a\\b}.sh`, want: Instructions{{"message", `a\b`}}},
+		{name: "escaped backslash before separator", filename: `hook{x=a\\;y=b}.sh`, want: Instructions{{"x", `a\`}, {"y", "b"}}},
+		{name: "other backslash preserved", filename: `hook{x=a\qb}.sh`, want: Instructions{{"x", `a\qb`}}},
+		{name: "equals in value", filename: "hook{message=a=b}.sh", want: Instructions{{"message", "a=b"}}},
+		{name: "empty value", filename: "hook{group=}.sh", want: Instructions{{"group", ""}}},
+		{name: "opening brace in value", filename: "hook{x=a{b}.sh", want: Instructions{{"x", "a{b"}}},
+		{name: "repeated keys", filename: "hook{x=one;x=two}.sh", want: Instructions{{"x", "one"}, {"x", "two"}}},
 		{name: "invalid first block", filename: "hook{bad}{valid=yes}.sh", invalid: true},
 		{name: "empty key", filename: "hook{=value}.sh", invalid: true},
-		{name: "unicode value", filename: "hook{group=🪝}.sh", want: []filenameInstruction{{"group", "🪝"}}},
-		{name: "non-utf8 value", filename: "hook{x=\xff}.sh", want: []filenameInstruction{{"x", "\xff"}}},
+		{name: "unicode value", filename: "hook{group=🪝}.sh", want: Instructions{{"group", "🪝"}}},
+		{name: "non-utf8 value", filename: "hook{x=\xff}.sh", want: Instructions{{"x", "\xff"}}},
 		{name: "missing equals", filename: "hook{group}.sh", invalid: true},
 		{name: "digits in key", filename: "hook{group1=foo}.sh", invalid: true},
 		{name: "non-ascii key", filename: "hook{grøup=foo}.sh", invalid: true},
