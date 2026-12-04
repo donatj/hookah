@@ -1,6 +1,6 @@
 //go:build unix
 
-package exec
+package instructions
 
 import (
 	"fmt"
@@ -27,8 +27,8 @@ func (instructions Instructions) Get(key string) string {
 	return ""
 }
 
-// parseInstructionsFromFilename reads only the first instruction block in a filename.
-func parseInstructionsFromFilename(filename string) (Instructions, error) {
+// ParseInstructionsFromFilename reads only the first instruction block in a filename.
+func ParseInstructionsFromFilename(filename string) (Instructions, error) {
 	start := strings.IndexByte(filename, '{')
 	if start < 0 {
 		return nil, nil

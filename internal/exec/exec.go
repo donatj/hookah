@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/donatj/hookah/v4/internal/instructions"
 )
 
 // ErrPathTraversal is returned when a path component contains characters that could be used for directory traversal.
@@ -253,7 +255,7 @@ func (h *HookExec) Exec(owner, repo, event, action string, timeout time.Duration
 
 	for _, paths := range [][]string{files, errHandlers} {
 		for _, path := range paths {
-			if _, err := parseInstructionsFromFilename(filepath.Base(path)); err != nil && h.ErrorLog != nil {
+			if _, err := instructions.ParseInstructionsFromFilename(filepath.Base(path)); err != nil && h.ErrorLog != nil {
 				h.ErrorLog.Printf("warning: invalid hook filename %q: %s", path, err)
 			}
 		}
