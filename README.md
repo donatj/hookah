@@ -10,6 +10,10 @@ Hookah is a simple server for GitHub Webhooks that forwards the hooks message to
 
 It simply passes the message on to the STDIN of any script.
 
+## Platform Support
+
+Hookah supports Unix-like systems such as Linux and macOS. Windows is not supported. There is no intention to ever support Windows.
+
 ## Installation
 
 ### From Source
