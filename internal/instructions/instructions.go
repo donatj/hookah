@@ -3,8 +3,18 @@
 package instructions
 
 import (
+	"errors"
 	"fmt"
 	"strings"
+)
+
+var (
+	// ErrInvalidInstructionKey indicates that an instruction key is missing or invalid.
+	ErrInvalidInstructionKey = errors.New("invalid instruction key")
+	// ErrUnexpectedClosingBrace indicates an unescaped closing brace in instruction text.
+	ErrUnexpectedClosingBrace = errors.New("unexpected closing brace")
+	// ErrUnclosedInstructionBlock indicates that a filename's instruction block is not closed.
+	ErrUnclosedInstructionBlock = errors.New("unclosed instruction block")
 )
 
 // Instruction contains a key and its value.
@@ -44,7 +54,7 @@ func (p *Parser) Parse(input string) (Instructions, error) {
 			i++
 		}
 		if i == keyStart || i >= len(input) || input[i] != '=' {
-			return nil, fmt.Errorf("invalid instruction key at byte %d", keyStart)
+			return nil, errors.Join(ErrInvalidInstructionKey, fmt.Errorf("at byte %d", keyStart))
 		}
 		key := input[keyStart:i]
 		i++
@@ -60,7 +70,7 @@ func (p *Parser) Parse(input string) (Instructions, error) {
 				break
 			}
 			if input[i] == '}' {
-				return nil, fmt.Errorf("unexpected closing brace at byte %d", i)
+				return nil, errors.Join(ErrUnexpectedClosingBrace, fmt.Errorf("at byte %d", i))
 			}
 			value.WriteByte(input[i])
 			i++
@@ -89,5 +99,5 @@ func (p *Parser) ParseInstructionsFromFilename(filename string) (Instructions, e
 			return p.Parse(filename[start+1 : i])
 		}
 	}
-	return nil, fmt.Errorf("unclosed instruction block")
+	return nil, ErrUnclosedInstructionBlock
 }
