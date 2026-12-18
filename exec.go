@@ -135,6 +135,12 @@ func (h *HookExec) InfoLogln(msg string) {
 
 // Exec triggers the execution of all scripts associated with the given Hook
 func (h *HookExec) Exec(owner, repo, event, action string, timeout time.Duration, env ...string) error {
+	return h.exec(owner, repo, event, action, timeout, nil, env...)
+}
+
+type hookWriterFactory func(string, io.Writer, io.Writer) (io.Writer, io.Writer)
+
+func (h *HookExec) exec(owner, repo, event, action string, timeout time.Duration, writers hookWriterFactory, env ...string) error {
 	files, errHandlers, err := h.GetPathExecs(owner, repo, event, action)
 
 	if err != nil {
@@ -151,7 +157,7 @@ func (h *HookExec) Exec(owner, repo, event, action string, timeout time.Duration
 	for _, f := range files {
 		h.InfoLogf("beginning execution of %#v", f)
 
-		err := h.execFile(f, h.Data, timeout, env...)
+		err := h.execFileWithWriters(f, h.Data, timeout, writers, env...)
 
 		if err != nil {
 			h.InfoLogf("exec error: %s", err)
@@ -160,7 +166,7 @@ func (h *HookExec) Exec(owner, repo, event, action string, timeout time.Duration
 				h.InfoLogf("beginning error handler execution of %#v", e)
 
 				env2 := append(env, getErrorHandlerEnv(f, err)...)
-				err2 := h.execFile(e, h.Data, timeout, env2...)
+				err2 := h.execFileWithWriters(e, h.Data, timeout, writers, env2...)
 				errs = append(errs, err2)
 			}
 		}
@@ -190,6 +196,10 @@ func getErrorHandlerEnv(f string, err error) []string {
 // the timeout expires. If timeout is zero, the process runs without a timeout. The function always waits for
 // the process to exit, preventing zombie processes.
 func (h *HookExec) execFile(f string, data io.ReadSeeker, timeout time.Duration, env ...string) (err error) {
+	return h.execFileWithWriters(f, data, timeout, nil, env...)
+}
+
+func (h *HookExec) execFileWithWriters(f string, data io.ReadSeeker, timeout time.Duration, writers hookWriterFactory, env ...string) (err error) {
 	ctx := context.Background()
 
 	var cancel context.CancelFunc
@@ -225,6 +235,15 @@ func (h *HookExec) execFile(f string, data io.ReadSeeker, timeout time.Duration,
 		cmd.Stderr = h.Stderr
 	} else {
 		cmd.Stderr = os.Stderr
+	}
+
+	if writers != nil {
+		cmd.Stdout, cmd.Stderr = writers(f, cmd.Stdout, cmd.Stderr)
+		// A descendant can inherit the output pipes after the hook exits.
+		// Bound the wait for those pipes when a timeout is configured.
+		if timeout > 0 {
+			cmd.WaitDelay = timeout
+		}
 	}
 
 	cmd.Env = append(os.Environ(), env...)

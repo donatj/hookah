@@ -13,7 +13,6 @@ import (
 	"regexp"
 	"sync"
 	"time"
-
 )
 
 var ErrPathIsNotDir = errors.New("path is not a dir")
@@ -101,6 +100,15 @@ func ServerInfoLog(log Logger) ServerOption {
 }
 
 func (h *HookServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h.serveHTTP(w, r, false)
+}
+
+// ServeHTTPWithLogPrefixes adds delivery and script context to hook output.
+func (h *HookServer) ServeHTTPWithLogPrefixes(w http.ResponseWriter, r *http.Request) {
+	h.serveHTTP(w, r, true)
+}
+
+func (h *HookServer) serveHTTP(w http.ResponseWriter, r *http.Request, prefixOutput bool) {
 	ghEvent := r.Header.Get("X-Github-Event")
 
 	if !validGhEvent.MatchString(ghEvent) {
@@ -156,11 +164,28 @@ func (h *HookServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		InfoLog: h.InfoLog,
 	}
 
+	var writers hookWriterFactory
+	if prefixOutput {
+		var outputMu sync.Mutex
+		writers = func(path string, stdout, stderr io.Writer) (io.Writer, io.Writer) {
+			relPath, err := filepath.Rel(h.RootDir, path)
+			if err != nil {
+				relPath = path
+			}
+			makeWriter := func(w io.Writer, stream string) io.Writer {
+				return &prefixWriter{w: w, mu: &outputMu, prefix: func() string {
+					return fmt.Sprintf("| %s %q %q/%q:%s %q (%s) > ", time.Now().Format("2006/01/02 15:04:05"), ghDelivery, login, repo, ghEvent, relPath, stream)
+				}}
+			}
+			return makeWriter(stdout, "stdout"), makeWriter(stderr, "stderr")
+		}
+	}
+
 	go func() {
 		h.Lock()
 		defer h.Unlock()
 
-		err := hook.Exec(login, repo, ghEvent, action, h.Timeout,
+		err := hook.exec(login, repo, ghEvent, action, h.Timeout, writers,
 			"GITHUB_DELIVERY="+ghDelivery,
 			"GITHUB_LOGIN="+login,
 			"GITHUB_REPO="+repo,

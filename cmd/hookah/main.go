@@ -17,6 +17,7 @@ var (
 	httpPort   = flag.Uint("http-port", 8080, "HTTP port to listen on")
 	serverRoot = flag.String("server-root", ".", "The root directory of the hook script hierarchy")
 	secret     = flag.String("secret", "", "Optional GitHub HMAC secret key")
+	logPrefix  = flag.Bool("log-prefix", false, "Prefix hook output with delivery and script context")
 	timeout    = flag.Duration("timeout", 10*time.Minute, "Exec timeout on hook scripts")
 	verbose    = flag.Bool("v", false, "Enable verbose logger output")
 
@@ -47,8 +48,11 @@ func main() {
 	}
 
 	var serve http.Handler = hServe
+	if *logPrefix {
+		serve = http.HandlerFunc(hServe.ServeHTTPWithLogPrefixes)
+	}
 	if *secret != "" {
-		serve = hmacsig.Handler256(hServe, *secret)
+		serve = hmacsig.Handler256(serve, *secret)
 	}
 
 	mux := http.NewServeMux()
