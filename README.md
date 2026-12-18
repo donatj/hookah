@@ -9,7 +9,7 @@ Hookah is a simple server for receiving GitHub Webhooks. It forwards the hooks m
 
 It simply passes the message on to the STDIN of any script.
 
-<img width="400" alt="Octocat and Gopher at the Hookah" src="https://github.com/user-attachments/assets/139a0813-7492-4627-becc-f2fb584b4d35" />
+<img width="400" alt="Octocat and Gopher at the Hookah" src="hookah.svg" />
 
 ## Installation
 
