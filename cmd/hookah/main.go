@@ -49,6 +49,8 @@ func main() {
 	var serve http.Handler = hServe
 	if *secret != "" {
 		serve = hmacsig.Handler256(hServe, *secret)
+	} else {
+		logger.Println("WARNING: signature verification is disabled; requests can execute hooks")
 	}
 
 	mux := http.NewServeMux()
